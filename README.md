@@ -1,0 +1,79 @@
+# JobMatch AI: LLM-Powered Career Agent 🚧 *In Progress*
+
+An AI career agent that reads your resume, finds matching jobs using semantic search, explains why you fit, and helps tailor your resume.
+
+## Architecture
+
+```
+            ┌──────────────┐
+ Resume PDF │ Resume Parser│  LLM + Pydantic schema
+ ─────────► │ (structured  │  + self-repair retries
+            │  outputs)    │
+            └──────┬───────┘
+                   │ CandidateProfile (JSON)
+                   ▼
+            ┌──────────────┐      ┌───────────────────┐
+            │ Embeddings   │◄────►│ PostgreSQL +      │
+            │ (sentence-   │      │ pgvector job index│
+            │ transformers)│      └───────────────────┘
+            └──────┬───────┘
+                   │ top-K candidates
+                   ▼
+            ┌──────────────┐
+            │ Re-ranker    │  skill overlap + experience fit
+            └──────┬───────┘
+                   ▼
+            ┌──────────────┐
+            │ Agent        │  tools: search_jobs, explain_fit,
+            │ (tool use +  │  tailor_resume; remembers prefs
+            │  memory)     │
+            └──────────────┘
+                   ▲
+            Evaluation: Precision@K, MRR, LLM-as-judge
+```
+
+## Roadmap
+
+- [x] **Step 1:** Resume parser with schema-validated structured outputs
+- [ ] **Step 2:** Jobs dataset + embeddings stored in pgvector
+- [ ] **Step 3:** Semantic matching + re-ranking API
+- [ ] **Step 4:** Tool-using agent with memory
+- [ ] **Step 5:** Evaluation pipeline (Precision@K, MRR, LLM-as-judge)
+- [ ] **Step 6:** Docker + cloud deployment
+
+## Step 1: Resume parser
+
+`POST /resumes/parse` takes a PDF and returns a validated `CandidateProfile`:
+name, contact, normalised skills, education, experience, projects,
+certifications, total experience in months, and suggested roles.
+
+**How structured outputs work here** (`app/llm.py`):
+1. The Pydantic model's JSON Schema is put in the system prompt, and the API is called in JSON mode.
+2. The reply is validated with Pydantic.
+3. If validation fails, the exact errors are sent back to the model so it can fix its own output (self-repair), up to `LLM_MAX_RETRIES` times.
+
+The LLM client sits behind a small `ChatClient` interface, so tests use a fake
+client and run offline. It works with **Gemini** (free tier, through its
+OpenAI-compatible endpoint) or **OpenAI**.
+
+## Run locally
+
+```bash
+python -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env              # then add your API key
+uvicorn app.main:app --reload
+```
+
+Open http://localhost:8000/docs, choose `POST /resumes/parse`, and upload a resume PDF.
+
+## Tests
+
+```bash
+pytest -q
+```
+
+## Tech stack
+
+Python · FastAPI · Pydantic · OpenAI / Gemini API · pypdf · (coming next: Sentence-Transformers, PostgreSQL + pgvector, LangChain, Docker)
