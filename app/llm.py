@@ -9,6 +9,8 @@ Flow:
 from __future__ import annotations
 
 import json
+import logging
+import time
 from typing import Protocol, TypeVar
 
 from pydantic import BaseModel, ValidationError
@@ -16,6 +18,7 @@ from pydantic import BaseModel, ValidationError
 from app.config import settings
 
 T = TypeVar("T", bound=BaseModel)
+log = logging.getLogger("jobmatch.llm")
 
 
 class ChatClient(Protocol):
@@ -32,17 +35,22 @@ class OpenAICompatibleClient:
         from openai import OpenAI  # imported lazily so tests don't need it
 
         self._client = OpenAI(
-            api_key=settings.api_key, base_url=settings.provider_cfg["base_url"]
+            api_key=settings.api_key,
+            base_url=settings.provider_cfg["base_url"],
+            timeout=settings.timeout_seconds,  # give up instead of waiting forever
+            max_retries=1,                     # network-level retries
         )
         self._model = settings.model_name
 
     def complete(self, messages: list[dict]) -> str:
+        log.info("Calling %s ...", self._model)
+        start = time.perf_counter()
         resp = self._client.chat.completions.create(
             model=self._model,
             messages=messages,
             response_format={"type": "json_object"},
-            temperature=0,
         )
+        log.info("LLM replied in %.1fs", time.perf_counter() - start)
         return resp.choices[0].message.content or ""
 
 
@@ -80,12 +88,14 @@ def generate_structured(
     ]
 
     last_error: Exception | None = None
-    for _attempt in range(retries + 1):
+    for attempt in range(retries + 1):
+        log.info("Structured output attempt %d of %d", attempt + 1, retries + 1)
         raw = client.complete(messages)
         try:
             return schema.model_validate_json(_strip_code_fences(raw))
         except ValidationError as e:
             last_error = e
+            log.warning("Validation failed, asking model to fix it: %s", e.errors()[:3])
             # Self-repair: show the model its output and the exact errors.
             messages += [
                 {"role": "assistant", "content": raw},

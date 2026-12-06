@@ -10,7 +10,7 @@ load_dotenv()
 PROVIDERS = {
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
-        "default_model": "gemini-2.5-flash",
+        "default_model": "gemini-3.5-flash",
         "key_env": "GEMINI_API_KEY",
     },
     "openai": {
@@ -26,6 +26,7 @@ class Settings:
     provider: str = os.getenv("LLM_PROVIDER", "gemini")
     model: str | None = os.getenv("LLM_MODEL")
     max_retries: int = int(os.getenv("LLM_MAX_RETRIES", "2"))
+    timeout_seconds: float = float(os.getenv("LLM_TIMEOUT_SECONDS", "60"))
 
     @property
     def provider_cfg(self) -> dict:
