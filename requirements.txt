@@ -6,3 +6,8 @@ openai>=1.40
 pypdf>=4.2
 python-dotenv>=1.0
 pytest>=8.0
+# Step 2: embeddings + vector database
+sentence-transformers>=3.0
+numpy>=1.26
+psycopg[binary]>=3.1
+pgvector>=0.3

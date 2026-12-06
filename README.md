@@ -35,7 +35,7 @@ An AI career agent that reads your resume, finds matching jobs using semantic se
 ## Roadmap
 
 - [x] **Step 1:** Resume parser with schema-validated structured outputs
-- [ ] **Step 2:** Jobs dataset + embeddings stored in pgvector
+- [x] **Step 2:** Jobs dataset + embeddings stored in pgvector (semantic search)
 - [ ] **Step 3:** Semantic matching + re-ranking API
 - [ ] **Step 4:** Tool-using agent with memory
 - [ ] **Step 5:** Evaluation pipeline (Precision@K, MRR, LLM-as-judge)
@@ -55,6 +55,25 @@ certifications, total experience in months, and suggested roles.
 The LLM client sits behind a small `ChatClient` interface, so tests use a fake
 client and run offline. It works with **Gemini** (free tier, through its
 OpenAI-compatible endpoint) or **OpenAI**.
+
+## Step 2: Embeddings + semantic search
+
+Each job is turned into an **embedding**, a list of 384 numbers that captures its meaning,
+using the local `all-MiniLM-L6-v2` model (free, no API key). Embeddings are stored in
+**PostgreSQL + pgvector** with an **HNSW index** for fast nearest-neighbour search.
+
+- `GET /jobs/search?q=...` finds jobs by meaning. For example, "NLP job using BERT" finds
+  transformer jobs even though the words differ.
+- `POST /resumes/match` parses a resume (Step 1), embeds the profile, and returns the closest jobs.
+
+`data/jobs_sample.json` holds 20 **synthetic** job postings with fictional companies, for development.
+
+```bash
+docker compose up -d                    # start PostgreSQL + pgvector
+python -m scripts.embedding_playground  # see embeddings & similarity scores
+python -m scripts.load_jobs             # embed jobs and store them
+uvicorn app.main:app --reload
+```
 
 ## Run locally
 
@@ -76,4 +95,4 @@ pytest -q
 
 ## Tech stack
 
-Python · FastAPI · Pydantic · OpenAI / Gemini API · pypdf · (coming next: Sentence-Transformers, PostgreSQL + pgvector, LangChain, Docker)
+Python · FastAPI · Pydantic · OpenAI / Gemini API · pypdf · Sentence-Transformers · PostgreSQL + pgvector · Docker

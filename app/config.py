@@ -28,6 +28,12 @@ class Settings:
     max_retries: int = int(os.getenv("LLM_MAX_RETRIES", "2"))
     timeout_seconds: float = float(os.getenv("LLM_TIMEOUT_SECONDS", "60"))
 
+    # Step 2: embeddings + vector database
+    embedding_model: str = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+    database_url: str = os.getenv(
+        "DATABASE_URL", "postgresql://jobmatch:jobmatch@localhost:5432/jobmatch"
+    )
+
     @property
     def provider_cfg(self) -> dict:
         if self.provider not in PROVIDERS:
