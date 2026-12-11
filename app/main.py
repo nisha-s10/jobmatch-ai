@@ -7,13 +7,14 @@ from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile
 from app.db import connect, search_jobs
 from app.embeddings import get_embedder, profile_to_text
 from app.jobs import JobResult
+from app.reranker import MatchResult, rerank
 from app.llm import ChatClient, OpenAICompatibleClient, StructuredOutputError
 from app.resume_parser import parse_resume_pdf
 from app.schemas import CandidateProfile
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
-app = FastAPI(title="JobMatch AI", version="0.2.0")
+app = FastAPI(title="JobMatch AI", version="0.3.0")
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 
@@ -72,15 +73,19 @@ def search(
         return search_jobs(conn, query_vec, k)
 
 
-@app.post("/resumes/match", response_model=list[JobResult])
+@app.post("/resumes/match", response_model=list[MatchResult])
 async def match_resume(
     file: UploadFile = File(...),
-    k: int = Query(5, ge=1, le=50),
+    k: int = Query(5, ge=1, le=50, description="How many jobs to return"),
+    candidates: int = Query(20, ge=1, le=200, description="Stage 1 pool size to re-rank"),
     client: ChatClient = Depends(get_llm_client),
-) -> list[JobResult]:
-    """Step 2: resume -> profile -> embedding -> closest jobs (vector search only;
-    Step 3 adds re-ranking on top)."""
+) -> list[MatchResult]:
+    """Step 3: resume -> profile -> two-stage search.
+    Stage 1: pgvector finds the `candidates` closest jobs by meaning.
+    Stage 2: re-rank them by skill overlap and experience fit, return the top k
+    with a score breakdown (matched and missing skills)."""
     profile = _parse(await _read_pdf(file), client)
     query_vec = get_embedder().embed_one(profile_to_text(profile))
     with connect() as conn:
-        return search_jobs(conn, query_vec, k)
+        pool = search_jobs(conn, query_vec, max(candidates, k))
+    return rerank(profile, pool, k)

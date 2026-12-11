@@ -36,7 +36,7 @@ An AI career agent that reads your resume, finds matching jobs using semantic se
 
 - [x] **Step 1:** Resume parser with schema-validated structured outputs
 - [x] **Step 2:** Jobs dataset + embeddings stored in pgvector (semantic search)
-- [ ] **Step 3:** Semantic matching + re-ranking API
+- [x] **Step 3:** Two-stage matching: vector retrieval + re-ranking
 - [ ] **Step 4:** Tool-using agent with memory
 - [ ] **Step 5:** Evaluation pipeline (Precision@K, MRR, LLM-as-judge)
 - [ ] **Step 6:** Docker + cloud deployment
@@ -74,6 +74,15 @@ python -m scripts.embedding_playground  # see embeddings & similarity scores
 python -m scripts.load_jobs             # embed jobs and store them
 uvicorn app.main:app --reload
 ```
+
+## Step 3: Re-ranking
+
+`POST /resumes/match` now searches in two stages:
+1. **Retrieval:** pgvector returns the 20 jobs closest in meaning.
+2. **Re-ranking** (`app/reranker.py`): each is re-scored as
+   `0.5 × semantic + 0.35 × skill overlap + 0.15 × experience fit`.
+
+Every result explains itself: `matched_skills`, `missing_skills` and each score part.
 
 ## Run locally
 
