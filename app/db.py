@@ -81,3 +81,16 @@ def search_jobs(conn: psycopg.Connection, query_embedding: np.ndarray, k: int = 
     cols = ["id", "title", "company", "location", "work_mode", "min_experience_months",
             "skills", "description", "similarity"]
     return [JobResult(**dict(zip(cols, r))) for r in rows]
+
+
+def get_job(conn: psycopg.Connection, job_id: str) -> Job | None:
+    """Fetch one job by id (no vector needed)."""
+    row = conn.execute(
+        "SELECT id, title, company, location, work_mode, min_experience_months, skills, description "
+        "FROM jobs WHERE id = %s",
+        (job_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    cols = ["id", "title", "company", "location", "work_mode", "min_experience_months", "skills", "description"]
+    return Job(**dict(zip(cols, row)))

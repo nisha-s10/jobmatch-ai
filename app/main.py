@@ -4,7 +4,14 @@ from functools import lru_cache
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile
 
-from app.db import connect, search_jobs
+import uuid
+
+from pydantic import BaseModel, Field
+
+from app.agent import AgentReply, OpenAIToolClient, ToolChatClient, run_agent
+from app.db import connect, get_job, search_jobs
+from app.memory import MemoryStore, UserMemory
+from app.tools import JobTools
 from app.embeddings import get_embedder, profile_to_text
 from app.jobs import JobResult
 from app.reranker import MatchResult, rerank
@@ -14,7 +21,7 @@ from app.schemas import CandidateProfile
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
-app = FastAPI(title="JobMatch AI", version="0.3.0")
+app = FastAPI(title="JobMatch AI", version="0.4.0")
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
 
@@ -105,3 +112,67 @@ async def match_resume(
     with a score breakdown (matched and missing skills)."""
     profile = _parse(await _read_pdf(file), client)
     return _match(profile, k, candidates)
+
+
+# ---------------- Step 4: agent with tools + memory ----------------
+
+memory_store = MemoryStore()
+# Short-term memory: the messages of each chat session. Kept in RAM, so it is
+# lost when the server restarts (long-term memory lives in data/memory/).
+sessions: dict[str, list[dict]] = {}
+
+
+@lru_cache
+def get_agent_llm() -> ToolChatClient:
+    return OpenAIToolClient()
+
+
+def db_search(query: str, k: int) -> list[JobResult]:
+    with connect() as conn:
+        return search_jobs(conn, get_embedder().embed_one(query), k)
+
+
+def db_get_job(job_id: str):
+    with connect() as conn:
+        return get_job(conn, job_id)
+
+
+@app.put("/users/{user_id}/profile", response_model=UserMemory)
+def save_profile(user_id: str, profile: CandidateProfile) -> UserMemory:
+    """Save a parsed profile (JSON from /resumes/parse) to the user's long-term memory."""
+    memory_store.save_profile(user_id, profile)
+    return memory_store.load(user_id)
+
+
+@app.get("/users/{user_id}/memory", response_model=UserMemory)
+def read_memory(user_id: str) -> UserMemory:
+    """See what the agent remembers about a user."""
+    return memory_store.load(user_id)
+
+
+class ChatRequest(BaseModel):
+    user_id: str = Field(examples=["nisha"])
+    message: str = Field(min_length=1, examples=["Find me remote LLM jobs and tell me what I'm missing"])
+    session_id: str | None = Field(default=None, description="Leave empty to start a new chat")
+
+
+class ChatResponse(AgentReply):
+    session_id: str
+
+
+@app.post("/agent/chat", response_model=ChatResponse)
+def agent_chat(req: ChatRequest, llm: ToolChatClient = Depends(get_agent_llm)) -> ChatResponse:
+    """Chat with the agent. Send the returned session_id with your next message
+    so it remembers the conversation."""
+    session_id = req.session_id or uuid.uuid4().hex[:12]
+    history = sessions.setdefault(session_id, [])
+    tools = JobTools(req.user_id, memory_store, db_search, db_get_job)
+    try:
+        result = run_agent(llm, tools, history, req.message)
+    except Exception as e:
+        name = type(e).__name__
+        if name in {"APITimeoutError", "NotFoundError", "AuthenticationError",
+                    "RateLimitError", "APIConnectionError", "BadRequestError"}:
+            raise HTTPException(502, f"LLM API error ({name}): {e}") from e
+        raise
+    return ChatResponse(session_id=session_id, **result.model_dump())

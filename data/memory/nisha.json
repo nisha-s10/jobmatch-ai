@@ -1,0 +1,154 @@
+{
+  "profile": {
+    "name": "NISHA SINGH",
+    "email": "nisha311035@gmail.com",
+    "phone": "6267331606",
+    "skills": [
+      "Python",
+      "C++",
+      "Data Structures & Algorithms",
+      "Object-Oriented Programming",
+      "DBMS",
+      "Operating Systems",
+      "LLMs",
+      "Prompt Engineering",
+      "RAG",
+      "Machine Learning",
+      "Deep Learning",
+      "Model Evaluation & Optimization",
+      "Data Preprocessing",
+      "Feature Engineering",
+      "Artificial Neural Networks",
+      "Pattern Recognition",
+      "FastAPI",
+      "LangChain",
+      "Hugging Face Transformers",
+      "Django",
+      "Flask",
+      "TensorFlow",
+      "PyTorch",
+      "Scikit-learn",
+      "NumPy",
+      "Pandas",
+      "Matplotlib",
+      "Librosa",
+      "PostgreSQL",
+      "pgvector",
+      "MySQL",
+      "SQLite",
+      "Oracle Database",
+      "Git",
+      "GitHub",
+      "Docker",
+      "AWS",
+      "VS Code",
+      "Jupyter Notebook",
+      "REST APIs",
+      "Robot Framework",
+      "Jinja",
+      "HTML",
+      "CSS",
+      "JavaScript"
+    ],
+    "education": [
+      {
+        "degree": "M.Tech in Artificial Intelligence",
+        "institution": "Delhi Technological University",
+        "score": "8.33 CGPA",
+        "start_year": 2025,
+        "end_year": null
+      },
+      {
+        "degree": "B.Tech in Computer Science Engineering",
+        "institution": "Vikrant Institute of Technology and Management",
+        "score": "8.60 CGPA",
+        "start_year": 2018,
+        "end_year": 2022
+      },
+      {
+        "degree": "Class XII (MP Board)",
+        "institution": "Model Kerala Higher Secondary School",
+        "score": "82.2%",
+        "start_year": 2017,
+        "end_year": 2018
+      },
+      {
+        "degree": "Class X (MP Board)",
+        "institution": "Model Kerala Higher Secondary School",
+        "score": "83.16%",
+        "start_year": 2015,
+        "end_year": 2016
+      }
+    ],
+    "experience": [
+      {
+        "title": "Consulting Engineer (India Technical Apprentice)",
+        "company": "Cisco Systems Pvt. Ltd.",
+        "start": "Oct 2022",
+        "end": "Oct 2023",
+        "highlights": [
+          "Developed Python automation and Django applications with REST APIs for SSH-based network monitoring and reporting.",
+          "Built asynchronous automation workflows for audit and console report generation, improving execution efficiency.",
+          "Designed reusable CLI automation tools using Jinja templates with JSON/YAML-based configurations for network provisioning.",
+          "Performed network testing, issue validation, and automation testing using Robot Framework and CXTM."
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "name": "Multimodal Emotion Detection System",
+        "tech_stack": [
+          "Python",
+          "PyTorch",
+          "HuggingFace Transformers",
+          "Librosa",
+          "Scikit-learn",
+          "NumPy",
+          "Pandas",
+          "Flask"
+        ],
+        "summary": "A modular multimodal emotion detection system integrating text, emoji, and audio inputs for real-time emotion classification."
+      },
+      {
+        "name": "JobMatch AI: LLM-Powered Career Agent",
+        "tech_stack": [
+          "Python",
+          "FastAPI",
+          "OpenAI/Gemini API",
+          "LangChain",
+          "Sentence-Transformers",
+          "PostgreSQL",
+          "pgvector",
+          "Docker",
+          "AWS"
+        ],
+        "summary": "An LLM career agent that parses resumes into structured JSON profiles and performs semantic job matching with vector retrieval and skill-based re-ranking."
+      },
+      {
+        "name": "Internal Security Portal",
+        "tech_stack": [
+          "Python",
+          "Django",
+          "HTML",
+          "CSS",
+          "JavaScript"
+        ],
+        "summary": "A Django employee management portal with role-based dashboards and QR-code/geolocation-based attendance verification."
+      }
+    ],
+    "certifications": [
+      "Cisco Certified Network Associate (CCNA)",
+      "Cisco Certified DevNet Associate"
+    ],
+    "total_experience_months": 12,
+    "preferred_roles": [
+      "AI Engineer",
+      "Machine Learning Engineer",
+      "Python Developer",
+      "Network Automation Engineer"
+    ]
+  },
+  "preferences": [
+    "Only wants NLP or LLM roles"
+  ]
+}

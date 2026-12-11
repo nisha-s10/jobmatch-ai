@@ -27,6 +27,9 @@ class Settings:
     model: str | None = os.getenv("LLM_MODEL")
     max_retries: int = int(os.getenv("LLM_MAX_RETRIES", "2"))
     timeout_seconds: float = float(os.getenv("LLM_TIMEOUT_SECONDS", "60"))
+    # How hard Gemini "thinks" before answering: low, medium or high (empty = model default).
+    # Agent steps are simple choices, so low keeps them fast.
+    thinking_level: str = os.getenv("LLM_THINKING_LEVEL", "low")
 
     # Step 2: embeddings + vector database
     embedding_model: str = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")

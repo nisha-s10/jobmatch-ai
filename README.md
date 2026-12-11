@@ -37,7 +37,7 @@ An AI career agent that reads your resume, finds matching jobs using semantic se
 - [x] **Step 1:** Resume parser with schema-validated structured outputs
 - [x] **Step 2:** Jobs dataset + embeddings stored in pgvector (semantic search)
 - [x] **Step 3:** Two-stage matching: vector retrieval + re-ranking
-- [ ] **Step 4:** Tool-using agent with memory
+- [x] **Step 4:** Tool-using agent with short- and long-term memory
 - [ ] **Step 5:** Evaluation pipeline (Precision@K, MRR, LLM-as-judge)
 - [ ] **Step 6:** Docker + cloud deployment
 
@@ -83,6 +83,21 @@ uvicorn app.main:app --reload
    `0.5 × semantic + 0.35 × skill overlap + 0.15 × experience fit`.
 
 Every result explains itself: `matched_skills`, `missing_skills` and each score part.
+
+## Step 4: AI agent
+
+The agent (`app/agent.py`) is an LLM that chooses tools in a loop until it can answer:
+`get_profile`, `search_jobs`, `explain_fit`, `save_preference` (`app/tools.py`).
+
+- **Short-term memory:** the chat messages of a session.
+- **Long-term memory:** profile + preferences per user in `data/memory/` (`app/memory.py`, git-ignored).
+
+```bash
+python -m scripts.chat --user nisha --resume path/to/resume.pdf   # first time
+python -m scripts.chat --user nisha                                # afterwards
+```
+
+API: `PUT /users/{user_id}/profile`, `GET /users/{user_id}/memory`, `POST /agent/chat`.
 
 ## Run locally
 
