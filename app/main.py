@@ -73,6 +73,25 @@ def search(
         return search_jobs(conn, query_vec, k)
 
 
+def _match(profile: CandidateProfile, k: int, candidates: int) -> list[MatchResult]:
+    """Two-stage search for a parsed profile (shared by both match endpoints)."""
+    query_vec = get_embedder().embed_one(profile_to_text(profile))
+    with connect() as conn:
+        pool = search_jobs(conn, query_vec, max(candidates, k))
+    return rerank(profile, pool, k)
+
+
+@app.post("/profiles/match", response_model=list[MatchResult])
+def match_profile(
+    profile: CandidateProfile,
+    k: int = Query(5, ge=1, le=50),
+    candidates: int = Query(20, ge=1, le=200),
+) -> list[MatchResult]:
+    """Match an already-parsed profile (the JSON from /resumes/parse).
+    No LLM call, so the same profile always gives the same result."""
+    return _match(profile, k, candidates)
+
+
 @app.post("/resumes/match", response_model=list[MatchResult])
 async def match_resume(
     file: UploadFile = File(...),
@@ -85,7 +104,4 @@ async def match_resume(
     Stage 2: re-rank them by skill overlap and experience fit, return the top k
     with a score breakdown (matched and missing skills)."""
     profile = _parse(await _read_pdf(file), client)
-    query_vec = get_embedder().embed_one(profile_to_text(profile))
-    with connect() as conn:
-        pool = search_jobs(conn, query_vec, max(candidates, k))
-    return rerank(profile, pool, k)
+    return _match(profile, k, candidates)
